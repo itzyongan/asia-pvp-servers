@@ -85,11 +85,7 @@ const data = JSON.stringify(servers).replace(/</g, "\\u003c");
 <script type="application/ld+json" id="ld-list" set:html={ldList} />
 
 <!-- Performance -->
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://api.mcstatus.io" crossorigin>
-<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;700&family=Rubik:wght@700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;700&family=Rubik:wght@700&display=swap"></noscript>
 
 </Fragment>
 <div class="grass" aria-hidden="true"></div>
@@ -129,36 +125,6 @@ const data = JSON.stringify(servers).replace(/</g, "\\u003c");
 </div>
 
 <main class="wrap" id="out"><StaticList servers={servers} /><noscript><div class="empty">Live status and filters need JavaScript. The server list above remains available, or <a href="https://github.com/itzyongan/asia-pvp-servers">read it on GitHub</a>.</div></noscript></main>
-
-<section class="wrap about" aria-labelledby="about-title">
-  <h2 id="about-title">About this Asia Minecraft PvP server list</h2>
-  <p>AS Servers is a hand-picked list of Minecraft PvP servers hosted in Asia, mostly in Singapore, with more in South Korea and India. Every server supports Minecraft 1.9+ combat and is sorted by the game modes it offers: <strong>Duels</strong>, <strong>FFA</strong> (free-for-all) and <strong>Sandbox</strong>. Player counts update live each time you open the page.</p>
-  <p>Playing on a server close to you means lower ping, which matters most in sword, crystal and Netherite PvP. Click any server to see its alternate routes, or press <em>Copy IP</em> and paste it into the multiplayer menu.</p>
-
-  <h3>Frequently asked questions</h3>
-  <div class="faq">
-    <details>
-      <summary>What is the best Minecraft PvP server in Asia?</summary>
-      <p>Servers marked with a star are our top picks, chosen for their Asia-based hosting and active player base. The best one for you depends on your location and the mode you want, so use the mode and region filters above.</p>
-    </details>
-    <details>
-      <summary>What is the difference between Premium and Cracked servers?</summary>
-      <p>Premium servers require a paid Minecraft Java account. Cracked servers are also open to non-premium accounts.</p>
-    </details>
-    <details>
-      <summary>Which Minecraft version do these servers use?</summary>
-      <p>The list focuses on 1.9+ servers with modern PvP such as crystals, Netherite and shields. Check each server's own page for its exact supported versions.</p>
-    </details>
-    <details>
-      <summary>How do I join a server from the list?</summary>
-      <p>Click <em>Copy IP</em> on a server, open Minecraft Java Edition, go to Multiplayer, choose Add Server and paste the address.</p>
-    </details>
-    <details>
-      <summary>How can I add my server to the list?</summary>
-      <p>Open a pull request on the <a href="https://github.com/itzyongan/asia-pvp-servers" target="_blank" rel="noopener">GitHub repository</a> and add your server to the README table, or ask in the Discord community.</p>
-    </details>
-  </div>
-</section>
 
 <section class="wrap" aria-label="Get involved">
   <div class="cards">
