@@ -164,10 +164,10 @@ async function copyIp(ip, btn){
 
 /* ---------- Live status ---------- */
 const latestRefresh = new Map<string, symbol>();
-async function refresh(s){
+async function refresh(s, menu = false){
   const request = Symbol();
   latestRefresh.set(s.ip, request);
-  const r = await lookup(s.ip);
+  const r = await lookup(s.ip, menu);
   if(latestRefresh.get(s.ip) !== request) return;
   latestRefresh.delete(s.ip);
   if(r){
@@ -253,7 +253,7 @@ function renderInfo(){
 let popupSession = 0;
 let popupTimer: number;
 async function refreshOpenServer(s: Server, session: number){
-  await refresh(s);
+  await refresh(s, true);
   if(session !== popupSession || !dlg.open) return;
   showOnline();
   if(state.sort === "players") keepAnchor(render);
