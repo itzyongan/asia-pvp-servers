@@ -193,7 +193,11 @@ const SOURCES = [
   ip => getJson(`https://api.mcstatus.io/v2/status/java/${encodeURIComponent(ip)}?query=false&timeout=4`, 7000),
   ip => getJson(`https://api.mcsrvstat.us/3/${encodeURIComponent(ip)}`, 9000)
 ];
-const toStatus = d => ({online: !!d.online, players: num(d.players?.online), icon: dataIcon(d.icon)});
+function toStatus(d){
+  const expiry = num(d.expires_at ?? d.debug?.cachetime);
+  const expiresAt = expiry < 1e12 ? expiry * 1000 : expiry;
+  return {online: !!d.online, players: num(d.players?.online), icon: dataIcon(d.icon), expiresAt};
+}
 
 // First "online" answer wins; otherwise the first answer we got; null if every service failed.
 async function lookup(ip){
@@ -292,17 +296,26 @@ function renderInfo(){
   box.innerHTML = `<div><div class="dsec"><span>Alternate Routing</span></div>${routesHtml}</div>`;
   box.scrollTop = scroll;
 }
+let popupSession = 0;
+let popupTimer: number;
+async function refreshOpenServer(s: Server, session: number){
+  await refresh(s);
+  if(session !== popupSession || !dlg.open) return;
+  saveCache();
+  showOnline();
+  if(state.sort === "players") keepAnchor(render);
+  const remaining = (state.status[s.ip]?.expiresAt ?? 0) - Date.now();
+  const delay = remaining > 0 ? remaining + 1000 : 30000;
+  popupTimer = window.setTimeout(() => refreshOpenServer(s, session), delay);
+}
 function openInfo(ip){
   const s = S.find(x => x.ip === ip); if(!s) return;
   dlgIp = ip;
   $("#dlg-copy").textContent = "Copy IP";
   renderInfo();
   if(!dlg.open) dlg.showModal();
-  void refresh(s).then(() => {
-    saveCache();
-    showOnline();
-    if(state.sort === "players") keepAnchor(render);
-  });
+  clearTimeout(popupTimer);
+  void refreshOpenServer(s, ++popupSession);
   checkRoutes(s);
 }
 
@@ -341,7 +354,12 @@ $("#dlg-body").addEventListener("click", async e => {
 $("#dlg-close").addEventListener("click", () => dlg.close());
 $("#dlg-copy").addEventListener("click", e => dlgIp && copyIp(dlgIp, e.currentTarget));
 dlg.addEventListener("click", e => { if(e.target === dlg) dlg.close(); }); // click on the backdrop
-dlg.addEventListener("close", () => { dlgIp = null; });
+dlg.addEventListener("close", () => {
+  if(dlg.open) return;
+  dlgIp = null;
+  popupSession++;
+  clearTimeout(popupTimer);
+});
 
 /* ---------- Start ---------- */
 // The server list is parsed from README.md at build time and embedded in the page.
