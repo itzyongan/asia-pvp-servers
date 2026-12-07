@@ -5,31 +5,14 @@ const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySele
 const $$ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelectorAll<T>(s);
 
 /* ---------- State ---------- */
-// Live status from the last visit (up to 1 hour old) is shown dimmed for an instant first paint.
-// Every page load re-checks every server, and each row brightens once its fresh numbers arrive.
-const CACHE_KEY = "as-status-v8", MAX_AGE = 60 * 60 * 1000;
 const fresh = new Set<string>();   // servers whose numbers were refreshed during this page load
 const flash: Record<string, {text: string; until: number}> = {};          // per-server button label ("Copied!") kept in data so a row redraw can't wipe it
 const routeStatus: Record<string, any> = {};    // alternate-route host -> {t, busy, r}
 let S: Server[] = [];      // the server list
 let dlgIp: string | null = null;          // server shown in the pop-up
 
-function readStore(key){
-  try{ return JSON.parse(localStorage.getItem(key) || "null"); }catch{ return null; }
-}
-function writeStore(key, value){
-  try{ localStorage.setItem(key, JSON.stringify(value)); }catch{}
-}
-function loadCache(){
-  const c = readStore(CACHE_KEY);
-  return c && Date.now() - c.t < MAX_AGE ? c.d : {};
-}
-function saveCache(){
-  const d = Object.fromEntries(Object.entries(state.status).filter(([, v]) => !v.unknown));
-  writeStore(CACHE_KEY, {t: Date.now(), d});
-}
 const state: {mode: string; q: string; region: string; sort: string; status: Record<string, any>} =
-  {mode: "all", q: "", region: "all", sort: "default", status: {...JSON.parse($("#status-data").textContent || "{}"), ...loadCache()}};
+  {mode: "all", q: "", region: "all", sort: "default", status: {}};
 
 /* ---------- Shareable filters in the address bar ---------- */
 const MODES = ["duels", "ffa", "sandbox"];
@@ -155,7 +138,7 @@ function setup(){
 }
 function showOnline(){
   const on = S.filter(s => state.status[s.ip]?.online);
-  if(on.length || S.some(s => fresh.has(s.ip))) $("#online").innerHTML = `<b>${on.reduce((n, s) => n + state.status[s.ip].players, 0)}</b> ${on.some(s => !fresh.has(s.ip)) ? "players last reported" : "players online now"}`;
+  $("#online").innerHTML = fresh.size ? `<b>${on.reduce((n, s) => n + state.status[s.ip].players, 0)}</b> players online now` : "";
 }
 
 /* ---------- Copy to clipboard ---------- */
@@ -190,7 +173,8 @@ async function refresh(s){
   if(r){
     fresh.add(s.ip);
     state.status[s.ip] = r;
-  }else if(!state.status[s.ip] || state.status[s.ip].unknown){
+  }else{
+    fresh.delete(s.ip);
     state.status[s.ip] = {unknown: true};
   }
   // Redraw from the CURRENT list: if the README refresh replaced the saved list while this lookup
@@ -220,7 +204,6 @@ async function checkAll(){
   await runPool(S, 6); // every server is checked directly; each row updates as its answer arrives
   const failed = S.filter(s => !fresh.has(s.ip));
   if(failed.length){ await new Promise(r => setTimeout(r, 2500)); await runPool(failed, 2); } // one gentle retry
-  saveCache();
   showOnline();
   if(state.sort === "players") keepAnchor(render); // re-order once the fresh counts are in
 }
@@ -229,12 +212,14 @@ async function checkAll(){
 const dlg = $<HTMLDialogElement>("#dlg");
 
 // Alternate routes come from the README rows (see rowRoutes). Their status is checked each time the pop-up opens.
-async function checkRoutes(s){
-  const hosts = (s.routes || []).map(r => r.ip).filter(h => !(routeStatus[h]?.t > Date.now() - 60000));
+async function checkRoutes(s, session: number){
+  const hosts = (s.routes || []).map(r => r.ip);
   hosts.forEach(h => { routeStatus[h] = {...routeStatus[h], t: Date.now(), busy: true}; });
   if(dlgIp === s.ip) renderInfo();
   await Promise.all(hosts.map(async h => {
-    routeStatus[h] = {t: Date.now(), r: await lookup(h)}; // host or host:port
+    const r = await lookup(h);
+    if(session !== popupSession) return;
+    routeStatus[h] = {r}; // host or host:port
     if(dlgIp === s.ip) renderInfo();
   }));
 }
@@ -270,7 +255,6 @@ let popupTimer: number;
 async function refreshOpenServer(s: Server, session: number){
   await refresh(s);
   if(session !== popupSession || !dlg.open) return;
-  saveCache();
   showOnline();
   if(state.sort === "players") keepAnchor(render);
   const remaining = (state.status[s.ip]?.expiresAt ?? 0) - Date.now();
@@ -280,12 +264,14 @@ async function refreshOpenServer(s: Server, session: number){
 function openInfo(ip){
   const s = S.find(x => x.ip === ip); if(!s) return;
   dlgIp = ip;
+  delete state.status[ip];
+  fresh.delete(ip);
   $("#dlg-copy").textContent = "Copy IP";
   renderInfo();
   if(!dlg.open) dlg.showModal();
   clearTimeout(popupTimer);
   void refreshOpenServer(s, ++popupSession);
-  checkRoutes(s);
+  checkRoutes(s, popupSession);
 }
 
 /* ---------- Events ---------- */
