@@ -68,14 +68,14 @@ const chip = (label, v) => {
   return `<span class="chip ${cls}" title="${label}: ${text}">${label}${v === "l" ? " (limited)" : ""}${v === null ? " ?" : ""}</span>`;
 };
 
-// Configured icons override status-provider icons; missing or failed icons use the local placeholder.
+// Configured icons override status-provider icons.
 const ICON_FALLBACKS: Record<string, string> = {
   "as.stray.gg": "https://uhc.stray.gg/stray.png"
 };
-const DEFAULT_ICON = "/server-placeholder.svg";
 function iconHtml(st, ip, lazy){
-  const icon = ICON_FALLBACKS[ip] || st?.icon || DEFAULT_ICON;
-  return `<img src="${esc(icon)}" data-fallback="${DEFAULT_ICON}" alt="" width="64" height="64"${lazy ? ' loading="lazy"' : ""} decoding="async" onerror="if(this.src===this.dataset.fallback){this.remove()}else{this.src=this.dataset.fallback}">`;
+  const icon = ICON_FALLBACKS[ip] || st?.icon;
+  if(!icon) return "";
+  return `<img src="${esc(icon)}" alt="" width="64" height="64"${lazy ? ' loading="lazy"' : ""} decoding="async" onerror="this.remove()">`;
 }
 
 // One status badge for rows, the pop-up header and alternate routes.
