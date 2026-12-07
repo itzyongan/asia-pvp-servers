@@ -73,9 +73,10 @@ const ICON_FALLBACKS: Record<string, string> = {
   "as.stray.gg": "https://uhc.stray.gg/stray.png"
 };
 function iconHtml(st, ip, lazy){
-  const icon = ICON_FALLBACKS[ip] || st?.icon;
+  const placeholder = "/server-placeholder.svg";
+  const icon = ICON_FALLBACKS[ip] || st?.icon || (fresh.has(ip) ? placeholder : "");
   if(!icon) return "";
-  return `<img src="${esc(icon)}" alt="" width="64" height="64"${lazy ? ' loading="lazy"' : ""} decoding="async" onerror="this.remove()">`;
+  return `<img src="${esc(icon)}" alt="" width="64" height="64"${lazy ? ' loading="lazy"' : ""} decoding="async" onerror="if(this.getAttribute('src') === '${placeholder}') this.remove(); else this.src='${placeholder}'">`;
 }
 
 // One status badge for rows, the pop-up header and alternate routes.
