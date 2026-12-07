@@ -182,7 +182,7 @@ async function copyIp(ip, btn){
 async function getJson(url, ms){
   const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), ms);
   try{
-    const r = await fetch(url, {signal: ctl.signal});
+    const r = await fetch(url, {signal: ctl.signal, cache: "no-store"});
     if(!r.ok) throw new Error("http " + r.status);
     return await r.json();
   } finally { clearTimeout(timer); }
@@ -208,8 +208,13 @@ async function lookup(ip){
   return first;
 }
 
+const latestRefresh = new Map<string, symbol>();
 async function refresh(s){
+  const request = Symbol();
+  latestRefresh.set(s.ip, request);
   const r = await lookup(s.ip);
+  if(latestRefresh.get(s.ip) !== request) return;
+  latestRefresh.delete(s.ip);
   if(r){
     fresh.add(s.ip);
     state.status[s.ip] = r;
@@ -293,6 +298,11 @@ function openInfo(ip){
   $("#dlg-copy").textContent = "Copy IP";
   renderInfo();
   if(!dlg.open) dlg.showModal();
+  void refresh(s).then(() => {
+    saveCache();
+    showOnline();
+    if(state.sort === "players") keepAnchor(render);
+  });
   checkRoutes(s);
 }
 
