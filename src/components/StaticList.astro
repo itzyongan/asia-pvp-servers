@@ -1,7 +1,7 @@
 ---
 // Build-time list for crawlers and no-JS visitors. The client replaces it on load.
 import type { Server } from "../lib/parse";
-const { servers } = Astro.props as { servers: Server[] };
+const { servers, snapshot } = Astro.props as { servers: Server[]; snapshot: Record<string, {online: boolean; players: number}> };
 const region = new Intl.DisplayNames(["en"], { type: "region" });
 const modes = (s: Server) =>
   [["Duels", s.duels], ["FFA", s.ffa], ["Sandbox", s.sandbox]]
@@ -26,6 +26,7 @@ const groups = [
               <strong>{s.ip}</strong>
               <div class="meta">
                 <span>{region.of(s.region)}</span>
+                {snapshot[s.ip] && <span>{snapshot[s.ip].online ? `${snapshot[s.ip].players} players last reported` : "Last reported offline"}</span>}
                 <span>{modes(s)}</span>
                 {s.top && <span>★ Top pick</span>}
               </div>

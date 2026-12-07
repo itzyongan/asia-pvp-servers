@@ -3,10 +3,24 @@ import { readFileSync } from "node:fs";
 import Base from "../layouts/Base.astro";
 import StaticList from "../components/StaticList.astro";
 import { parse } from "../lib/parse";
+import { lookup } from "../lib/status";
 import "../styles/global.css";
 
 const servers = parse(readFileSync("README.md", "utf8"));
 if (!servers.length) throw new Error("README.md produced no servers");
+const snapshot: Record<string, {online: boolean; players: number}> = {};
+if (import.meta.env.PROD) {
+  for (let i = 0; i < servers.length; i += 4) {
+    await Promise.all([
+      new Promise(resolve => setTimeout(resolve, 1000)),
+      ...servers.slice(i, i + 4).map(async ({ip}) => {
+        const result = await lookup(ip);
+        if (result) snapshot[ip] = {online: result.online, players: result.players};
+      })
+    ]);
+  }
+}
+const snapshotTotal = Object.values(snapshot).reduce((sum, s) => sum + s.players, 0);
 
 const ldSite = {
   "@context": "https://schema.org",
@@ -99,7 +113,7 @@ const data = JSON.stringify(servers).replace(/</g, "\\u003c");
       <a class="btn" href="#servers" id="browse">Browse servers</a>
       <a class="btn alt" href="https://discord.gg/TTAgYjXmkh" target="_blank" rel="noopener">Join Discord</a>
     </div>
-    <div class="stats" id="stats"></div>
+    <div class="stats" id="stats">{Object.keys(snapshot).length > 0 && <span><b>{snapshotTotal}</b> players last reported</span>}</div>
   </div>
 </header>
 
@@ -124,7 +138,7 @@ const data = JSON.stringify(servers).replace(/</g, "\\u003c");
   </div>
 </div>
 
-<main class="wrap" id="out"><StaticList servers={servers} /><noscript><div class="empty">Live status and filters need JavaScript. The server list above remains available, or <a href="https://github.com/itzyongan/asia-pvp-servers">read it on GitHub</a>.</div></noscript></main>
+<main class="wrap" id="out"><StaticList servers={servers} snapshot={snapshot} /><noscript><div class="empty">Live status and filters need JavaScript. The server list above remains available, or <a href="https://github.com/itzyongan/asia-pvp-servers">read it on GitHub</a>.</div></noscript></main>
 
 <section class="wrap" aria-label="Get involved">
   <div class="cards">
@@ -166,5 +180,6 @@ const data = JSON.stringify(servers).replace(/</g, "\\u003c");
 </dialog>
 
 <script type="application/json" id="servers-data" set:html={data} />
+<script type="application/json" id="status-data" set:html={JSON.stringify(snapshot).replace(/</g, "\\u003c")} />
 <script>import "../scripts/main";</script>
 </Base>

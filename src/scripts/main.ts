@@ -1,3 +1,4 @@
+import { lookup } from "../lib/status";
 import type { Server } from "../lib/parse";
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
@@ -28,7 +29,7 @@ function saveCache(){
   writeStore(CACHE_KEY, {t: Date.now(), d});
 }
 const state: {mode: string; q: string; region: string; sort: string; status: Record<string, any>} =
-  {mode: "all", q: "", region: "all", sort: "default", status: loadCache()};
+  {mode: "all", q: "", region: "all", sort: "default", status: {...JSON.parse($("#status-data").textContent || "{}"), ...loadCache()}};
 
 /* ---------- Shareable filters in the address bar ---------- */
 const MODES = ["duels", "ffa", "sandbox"];
@@ -153,7 +154,7 @@ function setup(){
 }
 function showOnline(){
   const on = S.filter(s => state.status[s.ip]?.online);
-  if(on.length) $("#online").innerHTML = `<b>${on.reduce((n, s) => n + state.status[s.ip].players, 0)}</b> players online now`;
+  if(on.length || S.some(s => fresh.has(s.ip))) $("#online").innerHTML = `<b>${on.reduce((n, s) => n + state.status[s.ip].players, 0)}</b> ${on.some(s => !fresh.has(s.ip)) ? "players last reported" : "players online now"}`;
 }
 
 /* ---------- Copy to clipboard ---------- */
@@ -178,40 +179,6 @@ async function copyIp(ip, btn){
 }
 
 /* ---------- Live status ---------- */
-// Primary source: mcstatus.io (fast). If it fails, or says "offline", mcsrvstat.us double-checks.
-async function getJson(url, ms){
-  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), ms);
-  try{
-    const r = await fetch(url, {signal: ctl.signal, cache: "no-store"});
-    if(!r.ok) throw new Error("http " + r.status);
-    return await r.json();
-  } finally { clearTimeout(timer); }
-}
-const num = v => Number.isFinite(v) ? v : 0;
-const dataIcon = i => typeof i === "string" && i.startsWith("data:image/") ? i : null;
-const SOURCES = [
-  ip => getJson(`https://api.mcstatus.io/v2/status/java/${encodeURIComponent(ip)}?query=false&timeout=4`, 7000),
-  ip => getJson(`https://api.mcsrvstat.us/3/${encodeURIComponent(ip)}`, 9000)
-];
-function toStatus(d){
-  const expiry = num(d.expires_at ?? d.debug?.cachetime);
-  const expiresAt = expiry < 1e12 ? expiry * 1000 : expiry;
-  return {online: !!d.online, players: num(d.players?.online), icon: dataIcon(d.icon), expiresAt};
-}
-
-// First "online" answer wins; otherwise the first answer we got; null if every service failed.
-async function lookup(ip){
-  let first = null;
-  for(const source of SOURCES){
-    try{
-      const r = toStatus(await source(ip));
-      if(r.online) return r;
-      first ??= r;
-    }catch{}
-  }
-  return first;
-}
-
 const latestRefresh = new Map<string, symbol>();
 async function refresh(s){
   const request = Symbol();
@@ -230,6 +197,7 @@ async function refresh(s){
   const cur = S.find(x => x.ip === s.ip);
   const li = $(`.srv[data-ip="${CSS.escape(s.ip)}"]`);
   if(li && cur) li.innerHTML = rowInner(cur);
+  showOnline();
   if(dlgIp === s.ip) renderInfo();
 }
 function onScreen(s: Server){
