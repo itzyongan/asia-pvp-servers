@@ -59,8 +59,6 @@ const flagOf = code => code.length === 2 && code !== "??" ? [...code].map(c => S
 const regionNames = (() => { try{ return new Intl.DisplayNames(["en"], {type: "region"}); }catch{ return null; } })();
 const nameCache: Record<string, string> = {};
 const nameOf = code => nameCache[code] ??= (() => { try{ return regionNames.of(code); }catch{ return code; } })();
-const hue = ip => Math.abs([...ip].reduce((h, c) => h * 31 + c.charCodeAt(0) | 0, 7)) % 360;
-const letterOf = ip => ip.replace(/^(as|play)\./, "")[0].toUpperCase();
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 const chip = (label, v) => {
@@ -69,11 +67,14 @@ const chip = (label, v) => {
   return `<span class="chip ${cls}" title="${label}: ${text}">${label}${v === "l" ? " (limited)" : ""}${v === null ? " ?" : ""}</span>`;
 };
 
-// The server's own icon comes with its status lookup (a data: image); without one the letter tile is shown.
+// Configured icons override status-provider icons; missing or failed icons use the local placeholder.
+const ICON_FALLBACKS: Record<string, string> = {
+  "as.stray.gg": "https://uhc.stray.gg/stray.png"
+};
+const DEFAULT_ICON = "/server-placeholder.svg";
 function iconHtml(st, ip, lazy){
-  const letter = letterOf(ip);
-  if(!st?.icon) return esc(letter);
-  return `<img src="${esc(st.icon)}" alt="" width="64" height="64"${lazy ? ' loading="lazy"' : ""} decoding="async" data-l="${esc(letter)}" onerror="this.replaceWith(this.dataset.l)">`;
+  const icon = ICON_FALLBACKS[ip] || st?.icon || DEFAULT_ICON;
+  return `<img src="${esc(icon)}" data-fallback="${DEFAULT_ICON}" alt="" width="64" height="64"${lazy ? ' loading="lazy"' : ""} decoding="async" onerror="if(this.src===this.dataset.fallback){this.remove()}else{this.src=this.dataset.fallback}">`;
 }
 
 // One status badge for rows, the pop-up header and alternate routes.
@@ -93,7 +94,7 @@ function rowInner(s){
   const st = state.status[s.ip];
   const fl = flash[s.ip], label = fl && fl.until > Date.now() ? fl.text : "Copy IP";
   return `
-    <div class="icon" style="background:hsl(${hue(s.ip)} 35% 32%)" aria-hidden="true">${iconHtml(st, s.ip, true)}</div>
+    <div class="icon" aria-hidden="true">${iconHtml(st, s.ip, true)}</div>
     <div>
       <button class="ip" data-ip="${esc(s.ip)}" aria-label="Show info for ${esc(s.ip)}">${s.top ? '<span class="star" title="Top pick">★</span>' : ""}${esc(s.ip)}</button>
       <div class="meta"><span>${flagOf(s.region)} ${esc(nameOf(s.region))}</span>${statusBadge(st, {ip: s.ip})}${s.note ? `<span>${esc(s.note)}</span>` : ""}</div>
@@ -222,9 +223,20 @@ async function refresh(s){
   if(li && cur) li.innerHTML = rowInner(cur);
   if(dlgIp === s.ip) renderInfo();
 }
+function onScreen(s: Server){
+  const row = document.querySelector<HTMLElement>(`.srv[data-ip="${CSS.escape(s.ip)}"]`);
+  if(!row) return false;
+  const rect = row.getBoundingClientRect();
+  return rect.bottom > Math.max(0, $(".bar").getBoundingClientRect().bottom) && rect.top < window.innerHeight;
+}
 async function runPool(list, n){
   const queue = [...list];
-  await Promise.all(Array.from({length: n}, async () => { while(queue.length) await refresh(queue.shift()); }));
+  await Promise.all(Array.from({length: n}, async () => {
+    while(queue.length){
+      const i = queue.findIndex(onScreen);
+      await refresh(queue.splice(i < 0 ? 0 : i, 1)[0]);
+    }
+  }));
 }
 async function checkAll(){
   await runPool(S, 6); // every server is checked directly; each row updates as its answer arrives
@@ -258,7 +270,6 @@ function renderInfo(){
   const s = S.find(x => x.ip === dlgIp); if(!s) return;
   const st = state.status[s.ip], enc = encodeURIComponent(s.ip);
   const icon = $("#dlg-icon");
-  icon.style.background = `hsl(${hue(s.ip)} 35% 32%)`;
   icon.innerHTML = iconHtml(st, s.ip, false);
   $("#dlg-title").textContent = s.ip;
   $("#dlg-sub").innerHTML = `<span>${flagOf(s.region)} ${esc(nameOf(s.region))}</span>` +
