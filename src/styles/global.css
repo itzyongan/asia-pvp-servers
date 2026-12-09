@@ -122,3 +122,5 @@ body:has(dialog[open]){overflow:hidden}
   .tools{width:100%}
   select{flex:1}
 }
+.icon:not(:has(img.loaded)){background:transparent url('/server-placeholder.svg') center/contain no-repeat}
+.icon:not(:has(img.loaded)) img{opacity:0}
