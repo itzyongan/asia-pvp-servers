@@ -1,7 +1,7 @@
 import { defineConfig } from "astro/config";
 
 export default defineConfig({
-  site: "https://asiapvpservers.vercel.app",
+  site: "https://asia.minecraft.pe",
   trailingSlash: "always",
   vite: { build: { cssMinify: false } }, // keep CSS byte-for-byte as authored
   build: {
