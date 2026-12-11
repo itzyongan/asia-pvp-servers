@@ -126,7 +126,7 @@ function render(){
     `<div class="empty">No servers match your filters. Clear the search or pick another mode.</div>`;
 }
 
-// Hero stats, region filter, and the ItemList structured data all follow the loaded list.
+// Populate hero stats and region options from the loaded list.
 function setup(){
   const regions = [...new Set(S.map(s => s.region))];
   $<HTMLSelectElement>("#region").innerHTML = '<option value="all">All regions</option>' +

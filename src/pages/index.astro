@@ -7,52 +7,12 @@ import "../styles/global.css";
 
 const servers = parse(readFileSync("README.md", "utf8"));
 if (!servers.length) throw new Error("README.md produced no servers");
-const ldSite = {
-  "@context": "https://schema.org",
-  "@graph": [
-    {
-      "@type": "WebSite",
-      "@id": "https://asia.minecraft.pe/#website",
-      "url": "https://asia.minecraft.pe/",
-      "name": "AS Servers",
-      "alternateName": ["AS Servers Minecraft PvP", "Asia PvP Servers"],
-      "description": "A list of Minecraft PvP servers in Asia for Duels, FFA and Sandbox.",
-      "inLanguage": "en",
-      "publisher": {"@type": "Person", "name": "itzyongan", "url": "https://github.com/itzyongan"}
-    },
-    {
-      "@type": "CollectionPage",
-      "@id": "https://asia.minecraft.pe/#page",
-      "url": "https://asia.minecraft.pe/",
-      "name": "Asia Minecraft PvP Servers (1.9+)",
-      "isPartOf": {"@id": "https://asia.minecraft.pe/#website"},
-      "about": {"@type": "Thing", "name": "Minecraft PvP servers in Asia"},
-      "inLanguage": "en"
-    }
-  ]
-};
-const ldList = JSON.stringify({
-  "@context": "https://schema.org",
-  "@type": "ItemList",
-  name: "Asia Minecraft PvP servers",
-  numberOfItems: servers.length,
-  itemListElement: servers.map((s, i) => ({ "@type": "ListItem", position: i + 1, name: s.ip })),
-}).replace(/</g, "\\u003c");
+const siteName = "Asia PvP Server List";
 const data = JSON.stringify(servers).replace(/</g, "\\u003c");
 ---
 <Base>
 <Fragment slot="head">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-
-<!-- Primary SEO -->
-<title>Asia Minecraft PvP Servers (1.9+) | Duels, FFA &amp; Sandbox – AS Servers</title>
-<meta name="description" content="Find Minecraft PvP servers in Asia for 1.9+ combat. Compare Singapore, South Korea and India servers for Duels, FFA and Sandbox, with live player counts.">
-<meta name="keywords" content="asia minecraft pvp servers, minecraft pvp server list, singapore minecraft servers, minecraft duels server, minecraft crystal pvp, low ping minecraft servers, cracked minecraft pvp servers">
-<meta name="author" content="itzyongan">
-<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
-<link rel="canonical" href="https://asia.minecraft.pe/">
-
+<title>{siteName}</title>
 <!-- Appearance -->
 <meta name="theme-color" content="#1a1d22">
 <meta name="color-scheme" content="dark">
@@ -60,28 +20,8 @@ const data = JSON.stringify(servers).replace(/</g, "\\u003c");
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-48x48.png" type="image/png" sizes="48x48">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<meta name="application-name" content="AS Servers">
-<meta name="apple-mobile-web-app-title" content="AS Servers">
-
-<!-- Open Graph / Twitter -->
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="AS Servers">
-<meta property="og:locale" content="en_US">
-<meta property="og:url" content="https://asia.minecraft.pe/">
-<meta property="og:title" content="Asia Minecraft PvP Servers (1.9+) | Duels, FFA &amp; Sandbox">
-<meta property="og:description" content="Find Minecraft PvP servers in Asia for Duels, FFA and Sandbox, with live player counts and server IPs.">
-<meta property="og:image" content="https://asia.minecraft.pe/og-image.png">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="AS Servers: Asia Minecraft PvP server list">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Asia Minecraft PvP Servers (1.9+) | Duels, FFA &amp; Sandbox">
-<meta name="twitter:description" content="Find Minecraft PvP servers in Asia for Duels, FFA and Sandbox, with live player counts and server IPs.">
-<meta name="twitter:image" content="https://asia.minecraft.pe/og-image.png">
-
-<!-- Structured data -->
-<script type="application/ld+json" set:html={JSON.stringify(ldSite)} />
-<script type="application/ld+json" id="ld-list" set:html={ldList} />
+<meta name="application-name" content={siteName}>
+<meta name="apple-mobile-web-app-title" content={siteName}>
 
 <!-- Performance -->
 <link rel="preconnect" href="https://api.mcstatus.io" crossorigin>
@@ -123,7 +63,7 @@ const data = JSON.stringify(servers).replace(/</g, "\\u003c");
   </div>
 </div>
 
-<main class="wrap" id="out"><StaticList servers={servers} /><noscript><div class="empty">Live status and filters need JavaScript. The server list above remains available, or <a href="https://github.com/itzyongan/asia-pvp-servers">read it on GitHub</a>.</div></noscript></main>
+<main class="wrap" id="out"><StaticList servers={servers} /><noscript><div class="empty">Live status and filters need JavaScript. The server list above remains available, or <a href="https://github.com/itzyongan/asia-pvp-server-list">read it on GitHub</a>.</div></noscript></main>
 
 <section class="wrap" aria-label="Get involved">
   <div class="cards">

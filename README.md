@@ -1,5 +1,5 @@
 
-# 🌏 AS Servers
+# 🌏 Asia PvP Server List
 
 - ⭐ = Top Pick
 - ✅ = Available
